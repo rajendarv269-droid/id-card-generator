@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fixed ID Card Generator</title>
+    <style>
+        /* మొబైల్ లో కనిపించే విధానం */
+        body { font-family: sans-serif; background: #f0f0f0; display: flex; flex-direction: column; align-items: center; padding: 10px; }
+        .no-print { background: white; padding: 15px; border-radius: 10px; width: 90%; max-width: 400px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        input { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        
+        /* ఐడి కార్డ్ కచ్చితమైన సైజు (8.5cm x 5.5cm) */
+        .id-card { 
+            width: 325px; height: 205px; 
+            background: white; border: 1px solid #003366; border-radius: 10px;
+            position: relative; overflow: hidden; margin-bottom: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/e/e3/Government_of_Telangana_Logo.png');
+            background-repeat: no-repeat; background-position: center; background-size: 150px;
+            background-color: rgba(255,255,255,0.9); /* వాటర్ మార్క్ కోసం */
+        }
+        
+        .header { background: #003366; color: white; text-align: center; padding: 5px; }
+        .header h3 { margin: 0; font-size: 12px; }
+        .header p { margin: 0; font-size: 8px; }
+
+        .content { display: flex; padding: 8px; height: 140px; }
+        .left { width: 35%; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+        #img-out { width: 80px; height: 100px; border: 1px solid #003366; object-fit: cover; }
+        .sig-text { font-size: 8px; font-weight: bold; border-top: 1px solid #000; width: 100%; margin-top: 5px; }
+
+        .right { width: 65%; padding-left: 10px; font-size: 10px; line-height: 1.4; }
+        .field { margin-bottom: 2px; border-bottom: 0.5px solid #eee; }
+        .label { font-size: 7px; color: #003366; font-weight: bold; text-transform: uppercase; display: block; }
+        .val { font-weight: bold; }
+
+        .back-details { padding: 10px; font-size: 10px; }
+        .back-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 0.5px solid #ddd; }
+
+        .btn { background: #28a745; color: white; padding: 12px; border: none; border-radius: 5px; width: 100%; font-weight: bold; cursor: pointer; }
+
+        /* ప్రింట్ సెట్టింగ్స్ - ఇది చాలా ముఖ్యం */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; margin: 0; padding: 0; }
+            .id-card { box-shadow: none; border: 1px solid #000; page-break-inside: avoid; margin: 20px auto; }
+            @page { size: auto; margin: 0mm; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print">
+    <h2 style="text-align:center; color:#003366;">Teacher ID Data</h2>
+    <input type="text" id="inName" placeholder="పేరు (Name)" oninput="update()">
+    <input type="text" id="inFather" placeholder="తండ్రి పేరు" oninput="update()">
+    <input type="text" id="inID" placeholder="ID & Designation" oninput="update()">
+    <input type="text" id="inPlace" placeholder="పనిచేసే చోటు (School)" oninput="update()">
+    <input type="text" id="inExtra" placeholder="Bank / PAN / PRAN" oninput="update()">
+    <input type="file" accept="image/*" onchange="previewImg(event)">
+    <p style="font-size:10px; color:red;">* ఫోటో సెలెక్ట్ చేశాక కింద ప్రింట్ బటన్ నొక్కండి.</p>
+    <button class="btn" onclick="window.print()">SAVE AS PDF / PRINT</button>
+</div>
+
+<div class="id-card">
+    <div class="header">
+        <h3>GOVERNMENT OF TELANGANA</h3>
+        <p>School Education Department</p>
+    </div>
+    <div class="content">
+        <div class="left">
+            <img id="img-out" src="https://via.placeholder.com/80x100?text=Photo">
+            <div class="sig-text">Head of Inst. Signature</div>
+        </div>
+        <div class="right">
+            <div class="field"><span class="label">Name</span><span class="val" id="outName">---</span></div>
+            <div class="field"><span class="label">Father Name</span><span class="val" id="outFather">---</span></div>
+            <div class="field"><span class="label">ID & Desig</span><span class="val" id="outID">---</span></div>
+            <div class="field"><span class="label">Place</span><span class="val" id="outPlace">---</span></div>
+            <div style="margin-top:10px; text-align:right; font-size:8px; font-style:italic;">Employee Signature</div>
+        </div>
+    </div>
+</div>
+
+<div class="id-card">
+    <div class="header"><h3>SERVICE DETAILS (BACK)</h3></div>
+    <div class="back-details">
+        <div class="back-row"><b>Info:</b> <span id="outExtra">---</span></div>
+        <p style="font-size:8px; margin-top:100px; text-align:center; color:gray;">This is a digital ID card of TS Govt Teacher.</p>
+    </div>
+</div>
+
+<script>
+    function update() {
+        document.getElementById('outName').innerText = document.getElementById('inName').value;
+        document.getElementById('outFather').innerText = document.getElementById('inFather').value;
+        document.getElementById('outID').innerText = document.getElementById('inID').value;
+        document.getElementById('outPlace').innerText = document.getElementById('inPlace').value;
+        document.getElementById('outExtra').innerText = document.getElementById('inExtra').value;
+    }
+    function previewImg(event) {
+        var reader = new FileReader();
+        reader.onload = function(){
+            document.getElementById('img-out').src = reader.result;
+        };
+        reader.readAsDataURL(event.target.files[0]);
+    }
+</script>
+
+</body>
+</html>
